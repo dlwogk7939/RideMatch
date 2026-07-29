@@ -1,0 +1,151 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum EventStatus {
+  DRAFT
+  ACTIVE
+  FINALIZED
+  CANCELED
+}
+
+enum TokenType {
+  ORGANIZER
+  PARTICIPANT_REGISTRATION
+}
+
+enum ParticipantRole {
+  DRIVER
+  PASSENGER
+  EITHER
+}
+
+enum ParticipantStatus {
+  PENDING
+  CONFIRMED
+  ASSIGNED
+  UNASSIGNED
+  CANCELED
+  INVALID_ADDRESS
+}
+
+enum InputSource {
+  MANUAL
+  REGISTRATION_FORM
+  GOOGLE_SHEETS
+  EXCEL
+  CSV
+}
+
+enum GeocodingStatus {
+  PENDING
+  SUCCESSFUL
+  FAILED
+  MANUALLY_CORRECTED
+}
+
+model Event {
+  id                       String           @id @default(cuid())
+  publicId                 String           @unique
+  name                     String
+  description              String?
+  destinationAddress       String
+  destinationLatitude      Float?
+  destinationLongitude     Float?
+  eventDate                DateTime
+  departureTime            String
+  returnTime               String?
+  registrationEnabled      Boolean          @default(true)
+  registrationDeadline     DateTime?
+  status                   EventStatus      @default(ACTIVE)
+  expiresAt                DateTime
+  createdAt                DateTime         @default(now())
+  updatedAt                DateTime         @updatedAt
+  accessTokens             EventAccessToken[]
+  participants             Participant[]
+  rideAssignments          RideAssignment[]
+
+  @@index([expiresAt])
+  @@index([status])
+}
+
+model EventAccessToken {
+  id        String    @id @default(cuid())
+  eventId   String
+  tokenHash String    @unique
+  tokenType TokenType
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  event     Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId, tokenType])
+  @@index([expiresAt])
+}
+
+model Participant {
+  id                     String             @id @default(cuid())
+  eventId                String
+  name                   String
+  email                  String?
+  phone                  String?
+  originalAddress        String
+  formattedAddress       String?
+  latitude               Float?
+  longitude              Float?
+  role                   ParticipantRole
+  vehicleCapacity        Int?
+  preferredDepartureTime String?
+  notes                  String?
+  status                 ParticipantStatus  @default(PENDING)
+  inputSource            InputSource
+  sourceRowId            String?
+  geocodingStatus        GeocodingStatus    @default(PENDING)
+  geocodingProvider      String?
+  lastGeocodedAt         DateTime?
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+  event                  Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  drivingAssignments     RideAssignment[]   @relation("RideDriver")
+  passengerAssignments   RidePassenger[]    @relation("RidePassengerParticipant")
+
+  @@index([eventId, role])
+  @@index([eventId, status])
+  @@unique([eventId, inputSource, sourceRowId])
+}
+
+model RideAssignment {
+  id                    String          @id @default(cuid())
+  eventId               String
+  driverParticipantId   String
+  locked                Boolean         @default(false)
+  estimatedDistance     Float?
+  estimatedDuration     Int?
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+  event                 Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  driver                Participant     @relation("RideDriver", fields: [driverParticipantId], references: [id], onDelete: Cascade)
+  passengers            RidePassenger[]
+
+  @@unique([eventId, driverParticipantId])
+  @@index([eventId])
+}
+
+model RidePassenger {
+  id                      String         @id @default(cuid())
+  rideAssignmentId        String
+  passengerParticipantId  String         @unique
+  pickupOrder             Int
+  estimatedPickupDistance Float?
+  createdAt                DateTime       @default(now())
+  rideAssignment           RideAssignment @relation(fields: [rideAssignmentId], references: [id], onDelete: Cascade)
+  passenger                Participant    @relation("RidePassengerParticipant", fields: [passengerParticipantId], references: [id], onDelete: Cascade)
+
+  @@unique([rideAssignmentId, pickupOrder])
+  @@index([rideAssignmentId])
+}
