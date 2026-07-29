@@ -1,6 +1,6 @@
-# RideAssign
+# RideMatch
 
-RideAssign is a mobile-first event transportation coordinator. An organizer
+RideMatch is a mobile-first event transportation coordinator. An organizer
 creates a temporary event, collects drivers and passengers, automatically
 generates capacity-safe ride groups, makes simple adjustments, and shares the
 plan. No organizer account or external maps key is required for the MVP.

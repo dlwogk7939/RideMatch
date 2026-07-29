@@ -1,15 +1,18 @@
 import Link from "next/link";
+import { CarFront, Plus } from "lucide-react";
 
 export function SiteHeader({ compact = false }: { compact?: boolean }) {
   return (
-    <header className="no-print border-b border-[#d9e3df] bg-white/85 backdrop-blur">
-      <div className="shell flex min-h-16 items-center justify-between gap-4">
-        <Link href="/" className="text-xl font-black tracking-tight text-[#087f5b]">
-          RideAssign
+    <header className="site-header no-print">
+      <div className="site-header-inner">
+        <Link href="/" className="brand-mark" aria-label="RideMatch home">
+          <span className="brand-icon"><CarFront size={19} strokeWidth={2.6} /></span>
+          RideMatch
         </Link>
         {!compact && (
-          <Link href="/events/new" className="button button-primary text-sm">
-            Create event
+          <Link href="/events/new" className="header-action">
+            <Plus size={17} strokeWidth={2.5} />
+            New match
           </Link>
         )}
       </div>
